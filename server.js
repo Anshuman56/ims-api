@@ -9,6 +9,23 @@ const bcrypt = require("bcryptjs");
 const app = express();
 app.use(express.json());
 
+async function protect(req, res, next) {
+  if (
+    !req.headers.authorization ||
+    !req.headers.authorization.startsWith("Bearer ")
+  )
+    return res.status(401).json({ error: "No authorization token" });
+  const token = req.headers.authorization.split(" ")[1];
+  try {
+    const verify = jwt.verify(token, process.env.JWT_SECRET);
+
+    req.user = await User.findOne({ _id: verify.userId }).select("-password");
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: "request invalid" });
+  }
+}
+
 app.get("/", (req, res) => {
   return res.json({ message: "IMS API running" });
 });
@@ -42,6 +59,10 @@ app.post("/api/auth/login", async (req, res) => {
   } catch (err) {
     console.error(err.message);
   }
+});
+
+app.get("/api/auth/me", protect, (req, res) => {
+  return res.status(200).json(req.user);
 });
 
 async function connectDB() {
