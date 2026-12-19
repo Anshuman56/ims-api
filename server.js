@@ -19,7 +19,7 @@ async function protect(req, res, next) {
   try {
     const verify = jwt.verify(token, process.env.JWT_SECRET);
 
-    req.user = await User.findOne({ _id: verify.userId }).select("-password");
+    req.user = await User.findOne({ _id: verify.userId });
     next();
   } catch (err) {
     return res.status(401).json({ error: "request invalid" });
