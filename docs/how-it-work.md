@@ -105,3 +105,51 @@ console.error(err.message);
 connectDB();
 
 - These code are for connecting to DB and and two get routes and one post route where you can enter the email and password and after login they will generate a token and when they get that token in the header you will access the protected routes.
+
+const { default: mongoose, model, Model } = require("mongoose");
+
+const userSchema = new mongoose.Schema({
+name: { type: String, required: true },
+email: { type: String, required: true, unique: true, lowercase: true },
+password: { type: String, required: true },
+role: { type: String, enum: ["intern", "admin"], default: "intern" },
+});
+
+const User = new mongoose.model("User", userSchema);
+module.exports = User;
+
+- This think will create a blue print fo the user schema and it will exports as User.
+
+require("dotenv/config");
+const mongoose = require("mongoose");
+const User = require("./models/User");
+const bcrypt = require("bcryptjs");
+
+async function connect() {
+try {
+await mongoose.connect(process.env.MONGO_URI);
+console.log("connected");
+const admin = await User.findOne({ email: process.env.ADMIN_EMAIL });
+if (admin) {
+console.log("admin already exist");
+} else {
+const password = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
+await User.create({
+name: "Admin",
+email: process.env.ADMIN_EMAIL,
+password: password,
+role: "admin",
+});
+console.log("admin created");
+}
+} catch (err) {
+console.error(err.message);
+} finally {
+await mongoose.disconnect();
+console.log("MongoDB disconnected");
+}
+}
+
+connect();
+
+- This think create an admin user with the password and email you provide in env variable.
